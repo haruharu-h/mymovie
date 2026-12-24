@@ -12,7 +12,7 @@ export class DrizzleUnitOfWork implements IUnitOfWork, DbProvider {
   }
 
   async run<T>(work: () => Promise<T>): Promise<T> {
-    // ネストした場合は外側のトランザクションに参加する
+    // ネストした場合は外側のトランザクションに参加する（セーブポイントは作らない）
     if (this.storage.getStore()) return work()
 
     return this.db.transaction((tx) => this.storage.run(tx, work))
