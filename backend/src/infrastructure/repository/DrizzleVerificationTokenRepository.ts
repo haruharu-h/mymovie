@@ -1,15 +1,15 @@
 import { and, eq, isNull } from 'drizzle-orm'
-import type { DbClient } from '../db/client.js'
+import type { DbProvider } from '../db/DbProvider.js'
 import { verificationTokens } from '../db/schema.js'
 import { VerificationToken } from '../../domain/auth/VerificationToken.js'
 import type { VerificationTokenPurpose } from '../../domain/auth/VerificationToken.js'
 import type { IVerificationTokenRepository } from '../../domain/auth/IVerificationTokenRepository.js'
 
 export class DrizzleVerificationTokenRepository implements IVerificationTokenRepository {
-  constructor(private readonly db: DbClient) {}
+  constructor(private readonly dbProvider: DbProvider) {}
 
   async save(token: VerificationToken): Promise<void> {
-    await this.db.insert(verificationTokens).values({
+    await this.dbProvider.current().insert(verificationTokens).values({
       id: token.id,
       userId: token.userId,
       purpose: token.purpose,
@@ -21,7 +21,7 @@ export class DrizzleVerificationTokenRepository implements IVerificationTokenRep
   }
 
   async findByTokenHash(hash: string): Promise<VerificationToken | null> {
-    const row = await this.db.query.verificationTokens.findFirst({
+    const row = await this.dbProvider.current().query.verificationTokens.findFirst({
       where: eq(verificationTokens.tokenHash, hash),
     })
 
@@ -39,7 +39,7 @@ export class DrizzleVerificationTokenRepository implements IVerificationTokenRep
   }
 
   async markConsumed(id: string, consumedAt: Date): Promise<void> {
-    await this.db
+    await this.dbProvider.current()
       .update(verificationTokens)
       .set({ consumedAt })
       .where(eq(verificationTokens.id, id))
@@ -49,7 +49,7 @@ export class DrizzleVerificationTokenRepository implements IVerificationTokenRep
     userId: string,
     purpose: VerificationTokenPurpose,
   ): Promise<void> {
-    await this.db
+    await this.dbProvider.current()
       .delete(verificationTokens)
       .where(
         and(

@@ -1,4 +1,5 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals'
+import type { IUnitOfWork } from '../../domain/shared/IUnitOfWork.js'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../../buildApp.js'
 import { RegisterUser } from '../../application/auth/RegisterUser.js'
@@ -20,6 +21,9 @@ import type { JwtService } from '../../application/shared/JwtService.js'
 
 // E2E（HTTPレベル）: リポジトリと JwtService だけ偽物にし、
 // ルート・ユースケース・エラーハンドラ・Fastify は本物を動かして app.inject() で叩く。
+// 単体テストではトランザクション無しで中の処理をそのまま実行する
+const unitOfWork: IUnitOfWork = { run: (work) => work() }
+
 describe('auth routes (E2E)', () => {
   let identityRepository: jest.Mocked<IIdentityRepository>
   let userRepository: jest.Mocked<IUserRepository>
@@ -76,7 +80,7 @@ describe('auth routes (E2E)', () => {
       {
         auth: {
           registerUser: new RegisterUser(
-            identityRepository, userRepository, sessionRepository, auditLogRepository, jwtService,
+            identityRepository, userRepository, sessionRepository, auditLogRepository, jwtService, unitOfWork,
           ),
           loginUser: new LoginUser(identityRepository, sessionRepository, auditLogRepository, jwtService),
           refreshToken: new RefreshToken(sessionRepository, auditLogRepository, jwtService),

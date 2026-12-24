@@ -4,6 +4,7 @@
 
 // --- infrastructure / shared services（実装） ---
 import { createDbClient } from '../infrastructure/db/client.js'
+import { DrizzleUnitOfWork } from '../infrastructure/db/DrizzleUnitOfWork.js'
 import { DrizzleIdentityRepository } from '../infrastructure/repository/DrizzleIdentityRepository.js'
 import { DrizzleUserRepository } from '../infrastructure/repository/DrizzleUserRepository.js'
 import { DrizzleSessionRepository } from '../infrastructure/repository/DrizzleSessionRepository.js'
@@ -63,15 +64,17 @@ if (!databaseUrl) {
   throw new Error('DATABASE_URL is not set')
 }
 const db = createDbClient(databaseUrl)
+// tx の置き場を共有するため、アプリ全体で1つだけ生成する
+const unitOfWork = new DrizzleUnitOfWork(db)
 
-const identityRepository = new DrizzleIdentityRepository(db)
-const userRepository = new DrizzleUserRepository(db)
-const sessionRepository = new DrizzleSessionRepository(db)
-const auditLogRepository = new DrizzleAuditLogRepository(db)
-const movieRepository = new DrizzleMovieRepository(db)
-const reviewRepository = new DrizzleReviewRepository(db)
-const followRepository = new DrizzleFollowRepository(db)
-const verificationTokenRepository = new DrizzleVerificationTokenRepository(db)
+const identityRepository = new DrizzleIdentityRepository(unitOfWork)
+const userRepository = new DrizzleUserRepository(unitOfWork)
+const sessionRepository = new DrizzleSessionRepository(unitOfWork)
+const auditLogRepository = new DrizzleAuditLogRepository(unitOfWork)
+const movieRepository = new DrizzleMovieRepository(unitOfWork)
+const reviewRepository = new DrizzleReviewRepository(unitOfWork)
+const followRepository = new DrizzleFollowRepository(unitOfWork)
+const verificationTokenRepository = new DrizzleVerificationTokenRepository(unitOfWork)
 const tmdbApiClient = new TmdbApiClient()
 const gitHubApiClient = new GitHubApiClient()
 const gcsAvatarSigner = new GcsAvatarSigner()
@@ -122,6 +125,7 @@ export function buildAuthDeps(): AuthRouteDeps {
       sessionRepository,
       auditLogRepository,
       jwtService,
+      unitOfWork,
     ),
     loginUser: new LoginUser(identityRepository, sessionRepository, auditLogRepository, jwtService),
     refreshToken: new RefreshToken(sessionRepository, auditLogRepository, jwtService),
@@ -151,6 +155,7 @@ export function buildGoogleAuthDeps(): GoogleAuthRouteDeps {
       sessionRepository,
       auditLogRepository,
       jwtService,
+      unitOfWork,
     ),
     google: googleClient,
     frontendUrl,
@@ -165,6 +170,7 @@ export function buildGitHubAuthDeps(): GitHubAuthRouteDeps {
       sessionRepository,
       auditLogRepository,
       jwtService,
+      unitOfWork,
     ),
     github: githubClient,
     gitHubApiClient,

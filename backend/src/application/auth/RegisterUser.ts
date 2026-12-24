@@ -10,6 +10,7 @@ import type { IIdentityRepository } from '../../domain/auth/IIdentityRepository.
 import type { ISessionRepository } from '../../domain/auth/ISessionRepository.js'
 import type { IUserRepository } from '../../domain/user/IUserRepository.js'
 import type { IAuditLogRepository } from '../../domain/shared/IAuditLogRepository.js'
+import type { IUnitOfWork } from '../../domain/shared/IUnitOfWork.js'
 import type { JwtService } from '../shared/JwtService.js'
 
 type RegisterResult = {
@@ -29,6 +30,7 @@ export class RegisterUser {
     private readonly sessionRepository: ISessionRepository,
     private readonly auditLogRepository: IAuditLogRepository,
     private readonly jwtService: JwtService,
+    private readonly unitOfWork: IUnitOfWork,
   ) {}
 
   async execute(rawEmail: string, rawPassword: string, ctx: RegisterContext): Promise<RegisterResult> {
@@ -43,11 +45,9 @@ export class RegisterUser {
         throw new AppError('このメールアドレスは既に登録されています', 409)
       }
 
-      // 3. User を作って保存
+      // 3. User と Identity を作る
       const userId = randomUUID()
-      await this.userRepository.save(new User(userId, email.value, email.value, null, null, null, new Date()))
-
-      // 4. Identity を作って保存
+      const user = new User(userId, email.value, email.value, null, null, null, new Date())
       const identity = new Identity(
         randomUUID(),
         userId,
@@ -56,7 +56,12 @@ export class RegisterUser {
         password.value,
         new Date(),
       )
-      await this.identityRepository.save(identity)
+
+      // 4. 片方だけ残らないようにまとめて保存
+      await this.unitOfWork.run(async () => {
+        await this.userRepository.save(user)
+        await this.identityRepository.save(identity)
+      })
 
       // 5. アクセストークンを発行
       const accessToken = await this.jwtService.generateAccessToken(userId)
