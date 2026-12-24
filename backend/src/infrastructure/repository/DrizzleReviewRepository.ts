@@ -1,6 +1,6 @@
 import { eq, desc } from 'drizzle-orm'
 import { AppError } from '../../domain/shared/AppError.js'
-import type { DbClient } from '../db/client.js'
+import type { DbProvider } from '../db/DbProvider.js'
 import { reviews, movies, users } from '../db/schema.js'
 import { Review } from '../../domain/review/Review.js'
 import { Score } from '../../domain/review/Score.js'
@@ -21,7 +21,7 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 export class DrizzleReviewRepository implements IReviewRepository {
-  constructor(private readonly db: DbClient) {}
+  constructor(private readonly dbProvider: DbProvider) {}
 
   async findAllByUserId(userId: string, sortOrder: SortOrder): Promise<ReviewWithMovie[]> {
     const orderBy = {
@@ -30,7 +30,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
       registeredAt: desc(reviews.registeredAt),
     }[sortOrder]
 
-    const rows = await this.db
+    const rows = await this.dbProvider.current()
       .select()
       .from(reviews)
       .innerJoin(movies, eq(reviews.movieId, movies.id))
@@ -56,7 +56,7 @@ export class DrizzleReviewRepository implements IReviewRepository {
   }
 
   async findAllByMovieId(movieId: string): Promise<ReviewWithUser[]> {
-    const rows = await this.db
+    const rows = await this.dbProvider.current()
       .select()
       .from(reviews)
       .innerJoin(users, eq(reviews.userId, users.id))
@@ -70,24 +70,24 @@ export class DrizzleReviewRepository implements IReviewRepository {
   }
 
   async findById(id: string): Promise<Review | null> {
-    const row = await this.db.query.reviews.findFirst({ where: eq(reviews.id, id) })
+    const row = await this.dbProvider.current().query.reviews.findFirst({ where: eq(reviews.id, id) })
     if (!row) return null
     return new Review(row.id, row.userId, row.movieId, Score.reconstruct(row.score), row.registeredAt)
   }
 
   async update(review: Review): Promise<void> {
-    await this.db.update(reviews)
+    await this.dbProvider.current().update(reviews)
       .set({ score: review.score.value })
       .where(eq(reviews.id, review.id))
   }
 
   async delete(id: string): Promise<void> {
-    await this.db.delete(reviews).where(eq(reviews.id, id))
+    await this.dbProvider.current().delete(reviews).where(eq(reviews.id, id))
   }
 
   async save(review: Review): Promise<void> {
     try {
-      await this.db.insert(reviews).values({
+      await this.dbProvider.current().insert(reviews).values({
         id: review.id,
         userId: review.userId,
         movieId: review.movieId,

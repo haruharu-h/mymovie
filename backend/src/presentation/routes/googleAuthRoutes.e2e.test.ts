@@ -1,4 +1,5 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals'
+import type { IUnitOfWork } from '../../domain/shared/IUnitOfWork.js'
 import type { Google } from 'arctic'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../../buildApp.js'
@@ -14,6 +15,9 @@ import type { JwtService } from '../../application/shared/JwtService.js'
 // E2E: リポジトリ・JwtService・arctic の Google クライアントを偽物にし、
 // ルート・ユースケース・エラーハンドラは本物を動かす。
 // `decodeIdToken` は本物のarcticを使う（署名検証はしないので、fakeIdToken()でJWTの形だけ整えたペイロードを渡す）。
+// 単体テストではトランザクション無しで中の処理をそのまま実行する
+const unitOfWork: IUnitOfWork = { run: (work) => work() }
+
 describe('googleAuthRoutes (E2E)', () => {
   let identityRepository: jest.Mocked<IIdentityRepository>
   let userRepository: jest.Mocked<IUserRepository>
@@ -62,7 +66,7 @@ describe('googleAuthRoutes (E2E)', () => {
       {
         googleAuth: {
           googleLogin: new GoogleLogin(
-            identityRepository, userRepository, sessionRepository, auditLogRepository, jwtService,
+            identityRepository, userRepository, sessionRepository, auditLogRepository, jwtService, unitOfWork,
           ),
           google,
           frontendUrl: 'http://localhost:5173',

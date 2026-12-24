@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from '@jest/globals'
+import { DrizzleUnitOfWork } from '../db/DrizzleUnitOfWork.js'
 import { startTestDb, stopTestDb, truncateAll, createTestUser, TestDb } from '../../../jest/integration/testDb.js'
 import { DrizzleVerificationTokenRepository } from './DrizzleVerificationTokenRepository.js'
 import { VerificationToken } from '../../domain/auth/VerificationToken.js'
@@ -9,7 +10,7 @@ describe('DrizzleVerificationTokenRepository', () => {
 
   beforeAll(async () => {
     testDb = await startTestDb()
-    repository = new DrizzleVerificationTokenRepository(testDb.db)
+    repository = new DrizzleVerificationTokenRepository(new DrizzleUnitOfWork(testDb.db))
   }, 60_000)
 
   afterEach(async () => {

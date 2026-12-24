@@ -1,14 +1,14 @@
 import { eq, and } from 'drizzle-orm'
-import type { DbClient } from '../db/client.js'
+import type { DbProvider } from '../db/DbProvider.js'
 import { identities } from '../db/schema.js'
 import { Identity } from '../../domain/auth/Identity.js'
 import type { IIdentityRepository } from '../../domain/auth/IIdentityRepository.js'
 
 export class DrizzleIdentityRepository implements IIdentityRepository {
-  constructor(private readonly db: DbClient) {}
+  constructor(private readonly dbProvider: DbProvider) {}
 
   async save(identity: Identity): Promise<void> {
-    await this.db.insert(identities).values({
+    await this.dbProvider.current().insert(identities).values({
       id: identity.id,
       userId: identity.userId,
       provider: identity.provider,
@@ -22,7 +22,7 @@ export class DrizzleIdentityRepository implements IIdentityRepository {
     provider: 'email' | 'google' | 'github',
     providerId: string,
   ): Promise<Identity | null> {
-    const row = await this.db.query.identities.findFirst({
+    const row = await this.dbProvider.current().query.identities.findFirst({
       where: and(
         eq(identities.provider, provider),
         eq(identities.providerId, providerId),
@@ -45,7 +45,7 @@ export class DrizzleIdentityRepository implements IIdentityRepository {
     userId: string,
     provider: 'email' | 'google' | 'github',
   ): Promise<Identity | null> {
-    const row = await this.db.query.identities.findFirst({
+    const row = await this.dbProvider.current().query.identities.findFirst({
       where: and(eq(identities.userId, userId), eq(identities.provider, provider)),
     })
 
@@ -62,7 +62,7 @@ export class DrizzleIdentityRepository implements IIdentityRepository {
   }
 
   async updatePasswordHash(identityId: string, newPasswordHash: string): Promise<void> {
-    await this.db
+    await this.dbProvider.current()
       .update(identities)
       .set({ passwordHash: newPasswordHash })
       .where(eq(identities.id, identityId))

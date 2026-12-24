@@ -1,14 +1,14 @@
 import { eq } from 'drizzle-orm'
-import type { DbClient } from '../db/client.js'
+import type { DbProvider } from '../db/DbProvider.js'
 import { movies } from '../db/schema.js'
 import { Movie } from '../../domain/movie/Movie.js'
 import type { IMovieRepository } from '../../domain/movie/IMovieRepository.js'
 
 export class DrizzleMovieRepository implements IMovieRepository {
-  constructor(private readonly db: DbClient) {}
+  constructor(private readonly dbProvider: DbProvider) {}
 
   async findById(id: string): Promise<Movie | null> {
-    const row = await this.db.query.movies.findFirst({
+    const row = await this.dbProvider.current().query.movies.findFirst({
       where: eq(movies.id, id),
     })
 
@@ -18,7 +18,7 @@ export class DrizzleMovieRepository implements IMovieRepository {
   }
 
   async save(movie: Movie): Promise<void> {
-    await this.db.insert(movies).values({
+    await this.dbProvider.current().insert(movies).values({
       id: movie.id,
       title: movie.title,
       posterPath: movie.posterPath,

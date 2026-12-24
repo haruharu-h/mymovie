@@ -1,14 +1,14 @@
 import { eq } from 'drizzle-orm'
-import type { DbClient } from '../db/client.js'
+import type { DbProvider } from '../db/DbProvider.js'
 import { sessions } from '../db/schema.js'
 import { Session } from '../../domain/auth/Session.js'
 import type { ISessionRepository } from '../../domain/auth/ISessionRepository.js'
 
 export class DrizzleSessionRepository implements ISessionRepository {
-  constructor(private readonly db: DbClient) {}
+  constructor(private readonly dbProvider: DbProvider) {}
 
   async save(session: Session): Promise<void> {
-    await this.db.insert(sessions).values({
+    await this.dbProvider.current().insert(sessions).values({
       id: session.id,
       userId: session.userId,
       refreshTokenHash: session.refreshTokenHash,
@@ -18,7 +18,7 @@ export class DrizzleSessionRepository implements ISessionRepository {
   }
 
   async findByRefreshTokenHash(hash: string): Promise<Session | null> {
-    const row = await this.db.query.sessions.findFirst({
+    const row = await this.dbProvider.current().query.sessions.findFirst({
       where: eq(sessions.refreshTokenHash, hash),
     })
 
@@ -34,17 +34,17 @@ export class DrizzleSessionRepository implements ISessionRepository {
   }
 
   async updateRefreshTokenHash(id: string, hash: string): Promise<void> {
-    await this.db
+    await this.dbProvider.current()
       .update(sessions)
       .set({ refreshTokenHash: hash })
       .where(eq(sessions.id, id))
   }
 
   async delete(id: string): Promise<void> {
-    await this.db.delete(sessions).where(eq(sessions.id, id))
+    await this.dbProvider.current().delete(sessions).where(eq(sessions.id, id))
   }
 
   async deleteAllByUserId(userId: string): Promise<void> {
-    await this.db.delete(sessions).where(eq(sessions.userId, userId))
+    await this.dbProvider.current().delete(sessions).where(eq(sessions.userId, userId))
   }
 }

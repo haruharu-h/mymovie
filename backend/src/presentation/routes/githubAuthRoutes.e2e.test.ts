@@ -1,4 +1,5 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals'
+import type { IUnitOfWork } from '../../domain/shared/IUnitOfWork.js'
 import type { GitHub } from 'arctic'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../../buildApp.js'
@@ -14,6 +15,9 @@ import type { JwtService } from '../../application/shared/JwtService.js'
 
 // E2E: リポジトリ・JwtService・arctic の GitHub クライアント・GitHubApiClient を偽物にし、
 // ルート・ユースケース・エラーハンドラは本物を動かす。
+// 単体テストではトランザクション無しで中の処理をそのまま実行する
+const unitOfWork: IUnitOfWork = { run: (work) => work() }
+
 describe('githubAuthRoutes (E2E)', () => {
   let identityRepository: jest.Mocked<IIdentityRepository>
   let userRepository: jest.Mocked<IUserRepository>
@@ -67,7 +71,7 @@ describe('githubAuthRoutes (E2E)', () => {
       {
         githubAuth: {
           githubLogin: new GitHubLogin(
-            identityRepository, userRepository, sessionRepository, auditLogRepository, jwtService,
+            identityRepository, userRepository, sessionRepository, auditLogRepository, jwtService, unitOfWork,
           ),
           github,
           gitHubApiClient,
