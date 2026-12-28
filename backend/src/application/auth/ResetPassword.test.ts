@@ -73,6 +73,7 @@ describe('ResetPassword', () => {
       verificationTokenRepository,
       auditLogRepository,
       jwtService,
+      { run: (work) => work() },
     )
   })
 

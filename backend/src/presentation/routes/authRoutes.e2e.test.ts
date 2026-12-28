@@ -89,7 +89,7 @@ describe('auth routes (E2E)', () => {
             identityRepository, verificationTokenRepository, auditLogRepository, mailSender, jwtService,
           ),
           resetPassword: new ResetPassword(
-            identityRepository, sessionRepository, verificationTokenRepository, auditLogRepository, jwtService,
+            identityRepository, sessionRepository, verificationTokenRepository, auditLogRepository, jwtService, unitOfWork,
           ),
         },
       },
