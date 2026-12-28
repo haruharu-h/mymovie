@@ -142,7 +142,7 @@ describe('auth routes (E2E)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/register',
-      payload: { email: 'test@example.com' },
+      payload: { email: 'test@example.com', name: 'Alice' },
     })
 
     expect(res.statusCode).toBe(400)
