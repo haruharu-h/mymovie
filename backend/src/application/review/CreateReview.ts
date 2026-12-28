@@ -38,7 +38,7 @@ export class CreateReview {
     try {
       await this.notificationQueue.enqueueReviewCreated(review.id)
     } catch (error) {
-      this.logger.error({ err: error, reviewId: review.id }, 'レビュー投稿: 通知の依頼に失敗')
+      this.logger.error({ err: error, reviewId: review.id }, 'Failed to enqueue review notification')
     }
   }
 }

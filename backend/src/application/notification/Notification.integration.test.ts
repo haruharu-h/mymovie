@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from '@jest/globals'
 import { randomUUID } from 'crypto'
+import { eq } from 'drizzle-orm'
 import { startTestDb, stopTestDb, truncateAll, createTestUser, createTestMovie, TestDb } from '../../../jest/integration/testDb.js'
 import { NotifyFollowers } from './NotifyFollowers.js'
 import { GetNotifications } from './GetNotifications.js'
@@ -82,6 +83,19 @@ describe('フォロワー通知（DB込み）', () => {
     expect(second.nextCursor).toBeNull()
     const ids = [...first.items, ...second.items].map((item) => item.notification.id)
     expect(new Set(ids).size).toBe(25)
+  })
+
+  it('cursorの通知が削除されても、続きを取れる', async () => {
+    const { alice, bob, notifyFollowers, getNotifications } = await setup()
+    for (let i = 0; i < 25; i++) {
+      await notifyFollowers.execute(await postReview(alice.id, `映画${i}`))
+    }
+
+    const first = await getNotifications.execute(bob.id, null)
+    await testDb.db.delete(notifications).where(eq(notifications.id, first.nextCursor!.id))
+    const second = await getNotifications.execute(bob.id, first.nextCursor)
+
+    expect(second.items).toHaveLength(5)
   })
 
   it('本人は既読にできるが、他人は404', async () => {

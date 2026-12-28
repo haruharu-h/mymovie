@@ -3,9 +3,10 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 import type { GetNotifications } from '../../application/notification/GetNotifications.js'
 import type { MarkNotificationAsRead } from '../../application/notification/MarkNotificationAsRead.js'
+import { decodeCursor, encodeCursor } from './notificationCursor.js'
 
 const ListQuerySchema = z.object({
-  cursor: z.uuid().optional(),
+  cursor: z.string().optional(),
 })
 
 const NotificationIdParamsSchema = z.object({
@@ -23,7 +24,10 @@ export async function notificationRoutes(app: FastifyInstance, deps: Notificatio
     '/notifications',
     { preHandler: deps.authenticate, schema: { querystring: ListQuerySchema } },
     async (request, reply) => {
-      const { items, nextCursor } = await deps.getNotifications.execute(request.userId, request.query.cursor ?? null)
+      const { items, nextCursor } = await deps.getNotifications.execute(
+        request.userId,
+        request.query.cursor ? decodeCursor(request.query.cursor) : null,
+      )
 
       return reply.send({
         notifications: items.map(({ notification, reviewer, movie, score }) => ({
@@ -34,7 +38,7 @@ export async function notificationRoutes(app: FastifyInstance, deps: Notificatio
           movie,
           score,
         })),
-        nextCursor,
+        nextCursor: nextCursor ? encodeCursor(nextCursor) : null,
       })
     },
   )

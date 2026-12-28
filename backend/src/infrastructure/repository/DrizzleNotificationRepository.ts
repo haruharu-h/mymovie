@@ -1,8 +1,8 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, lt, or } from 'drizzle-orm'
 import type { DbProvider } from '../db/DbProvider.js'
 import { movies, notifications, reviews, users } from '../db/schema.js'
 import { Notification } from '../../domain/notification/Notification.js'
-import type { INotificationRepository, NotificationWithDetail } from '../../domain/notification/INotificationRepository.js'
+import type { INotificationRepository, NotificationCursor, NotificationWithDetail } from '../../domain/notification/INotificationRepository.js'
 
 export class DrizzleNotificationRepository implements INotificationRepository {
   constructor(private readonly dbProvider: DbProvider) {}
@@ -24,12 +24,13 @@ export class DrizzleNotificationRepository implements INotificationRepository {
     return new Notification(row.id, row.recipientId, row.reviewId, row.readAt, row.createdAt)
   }
 
-  async findPageByRecipientId(recipientId: string, limit: number, cursor: string | null): Promise<NotificationWithDetail[]> {
-    // 作成日時が同じ通知があっても取りこぼさないよう、(created_at, id)の組で比較する
+  async findPageByRecipientId(recipientId: string, limit: number, cursor: NotificationCursor | null): Promise<NotificationWithDetail[]> {
+    // 作成日時が同じ通知があっても取りこぼさないよう、日時が同じならidで比較する
     const olderThanCursor = cursor
-      ? sql`(${notifications.createdAt}, ${notifications.id}) < (
-          select created_at, id from notifications where id = ${cursor} and recipient_id = ${recipientId}
-        )`
+      ? or(
+          lt(notifications.createdAt, cursor.createdAt),
+          and(eq(notifications.createdAt, cursor.createdAt), lt(notifications.id, cursor.id)),
+        )
       : undefined
 
     const rows = await this.dbProvider.current()
