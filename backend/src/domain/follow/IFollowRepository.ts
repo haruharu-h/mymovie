@@ -5,4 +5,5 @@ export interface IFollowRepository {
   save(follow: Follow): Promise<void>
   delete(followerId: string, followeeId: string): Promise<void>
   findFolloweesByFollowerId(followerId: string): Promise<User[]>
+  findFollowerIdsByFolloweeId(followeeId: string): Promise<string[]>
 }

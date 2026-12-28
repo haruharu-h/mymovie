@@ -5,6 +5,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'マイレビュー' },
   { to: '/search', label: 'ユーザー検索' },
   { to: '/following', label: 'フォロー中' },
+  { to: '/notifications', label: '通知' },
   { to: '/profile', label: 'プロフィール' },
 ]
 
