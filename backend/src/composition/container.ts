@@ -143,6 +143,7 @@ export function buildAuthDeps(): AuthRouteDeps {
       verificationTokenRepository,
       auditLogRepository,
       jwtService,
+      unitOfWork,
     ),
   }
 }

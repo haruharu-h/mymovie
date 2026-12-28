@@ -6,6 +6,7 @@ import type { IIdentityRepository } from '../../domain/auth/IIdentityRepository.
 import type { ISessionRepository } from '../../domain/auth/ISessionRepository.js'
 import type { IVerificationTokenRepository } from '../../domain/auth/IVerificationTokenRepository.js'
 import type { IAuditLogRepository } from '../../domain/shared/IAuditLogRepository.js'
+import type { IUnitOfWork } from '../../domain/shared/IUnitOfWork.js'
 import type { JwtService } from '../shared/JwtService.js'
 
 type ResetPasswordContext = {
@@ -20,6 +21,7 @@ export class ResetPassword {
     private readonly verificationTokenRepository: IVerificationTokenRepository,
     private readonly auditLogRepository: IAuditLogRepository,
     private readonly jwtService: JwtService,
+    private readonly unitOfWork: IUnitOfWork,
   ) {}
 
   async execute(rawToken: string, newRawPassword: string, ctx: ResetPasswordContext): Promise<void> {
@@ -59,12 +61,14 @@ export class ResetPassword {
       }
 
       const password = await Password.create(newRawPassword)
-      await this.identityRepository.updatePasswordHash(identity.id, password.value)
-      await this.verificationTokenRepository.markConsumed(token.id, new Date())
-
-      // パスワードリセットは「乗っ取られていたかもしれないセッション」を想定した操作のため、
-      // 既存のログインセッションを全て強制的に無効化する（OWASPのベストプラクティス）
-      await this.sessionRepository.deleteAllByUserId(token.userId)
+      // 途中で失敗すると、古いセッションや使えるままのリンクが残るため、まとめて確定する
+      await this.unitOfWork.run(async () => {
+        await this.identityRepository.updatePasswordHash(identity.id, password.value)
+        await this.verificationTokenRepository.markConsumed(token.id, new Date())
+        // パスワードリセットは「乗っ取られていたかもしれないセッション」を想定した操作のため、
+        // 既存のログインセッションを全て強制的に無効化する（OWASPのベストプラクティス）
+        await this.sessionRepository.deleteAllByUserId(token.userId)
+      })
 
       await this.auditLogRepository.save(new AuditLog(
         randomUUID(), token.userId, 'auth.password_reset.confirm', 'success',
