@@ -6,6 +6,7 @@ import ReviewsPage from '@/pages/ReviewsPage'
 import MovieDetailPage from '@/pages/MovieDetailPage'
 import UserPage from '@/pages/UserPage'
 import FollowingPage from '@/pages/FollowingPage'
+import NotificationsPage from '@/pages/NotificationsPage'
 import SearchPage from '@/pages/SearchPage'
 import SignInPage from '@/pages/SignInPage'
 import SignUpPage from '@/pages/SignUpPage'
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
   { path: '/movies/:tmdbId', element: withLayout(protected_(<MovieDetailPage />)), errorElement },
   { path: '/users/:userId', element: withLayout(<UserPage />), errorElement },
   { path: '/following', element: withLayout(protected_(<FollowingPage />)), errorElement },
+  { path: '/notifications', element: withLayout(protected_(<NotificationsPage />)), errorElement },
   { path: '/search', element: withLayout(protected_(<SearchPage />)), errorElement },
   { path: '/movies/register', element: withLayout(protected_(<MovieRegisterPage />)), errorElement },
   { path: '/profile', element: withLayout(protected_(<ProfilePage />)), errorElement },

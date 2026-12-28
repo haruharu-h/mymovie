@@ -37,7 +37,7 @@ describe('protected routes (E2E) — authenticate', () => {
       {
         review: {
           getReviews: new GetReviews(reviewRepository),
-          createReview: new CreateReview(reviewRepository, logger),
+          createReview: new CreateReview(reviewRepository, { enqueueReviewCreated: async () => {} }, logger),
           updateReview: new UpdateReview(reviewRepository),
           deleteReview: new DeleteReview(reviewRepository),
           authenticate: makeAuthenticate(jwtService),

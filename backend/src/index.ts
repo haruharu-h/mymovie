@@ -9,6 +9,7 @@ import {
   buildReviewDeps,
   buildUserDeps,
   buildFollowDeps,
+  buildNotificationDeps,
 } from './composition/container.js'
 
 // 本番の依存（Drizzle 実装・実サービス）を組み立ててアプリを作る。
@@ -23,6 +24,7 @@ const app = buildApp(
     review: buildReviewDeps(),
     user: buildUserDeps(),
     follow: buildFollowDeps(),
+    notification: buildNotificationDeps(),
   },
   { logger, forceFlushTelemetry },
 )

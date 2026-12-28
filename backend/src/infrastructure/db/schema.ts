@@ -147,3 +147,25 @@ export const follows = pgTable(
     index('idx_follows_followee_id').on(t.followeeId),
   ]
 )
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    recipientId: uuid('recipient_id')
+      .notNull()
+      .references(() => users.id),
+    // レビューが削除されたら通知も消す（残すと中身をたどれず、削除自体も外部キーで失敗する）
+    reviewId: uuid('review_id')
+      .notNull()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    readAt: timestamp('read_at'),  // null = 未読
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    // キューの再実行で同じ通知が二重に作られないようにする
+    uniqueIndex('notifications_recipient_id_review_id_idx').on(t.recipientId, t.reviewId),
+    index('idx_notifications_review_id').on(t.reviewId),
+    index('idx_notifications_recipient_id_created_at').on(t.recipientId, t.createdAt, t.id),
+  ]
+)

@@ -33,4 +33,13 @@ export class DrizzleFollowRepository implements IFollowRepository {
 
     return rows.map(row => new User(row.user.id, row.user.name, row.user.email ?? null, row.user.birthdate ?? null, row.user.snsUrl ?? null, row.user.avatarUrl ?? null, row.user.createdAt))
   }
+
+  async findFollowerIdsByFolloweeId(followeeId: string): Promise<string[]> {
+    const rows = await this.dbProvider.current()
+      .select({ followerId: follows.followerId })
+      .from(follows)
+      .where(eq(follows.followeeId, followeeId))
+
+    return rows.map(row => row.followerId)
+  }
 }

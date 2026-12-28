@@ -13,6 +13,8 @@ import { DrizzleMovieRepository } from '../infrastructure/repository/DrizzleMovi
 import { DrizzleReviewRepository } from '../infrastructure/repository/DrizzleReviewRepository.js'
 import { DrizzleFollowRepository } from '../infrastructure/repository/DrizzleFollowRepository.js'
 import { DrizzleVerificationTokenRepository } from '../infrastructure/repository/DrizzleVerificationTokenRepository.js'
+import { DrizzleNotificationRepository } from '../infrastructure/repository/DrizzleNotificationRepository.js'
+import { InProcessNotificationQueue } from '../infrastructure/queue/InProcessNotificationQueue.js'
 import { TmdbApiClient } from '../infrastructure/external/TmdbApiClient.js'
 import { GitHubApiClient } from '../infrastructure/external/GitHubApiClient.js'
 import { GcsAvatarSigner } from '../infrastructure/external/GcsAvatarSigner.js'
@@ -47,6 +49,10 @@ import { FollowUser } from '../application/follow/FollowUser.js'
 import { UnfollowUser } from '../application/follow/UnfollowUser.js'
 import { GetFollowees } from '../application/follow/GetFollowees.js'
 
+import { NotifyFollowers } from '../application/notification/NotifyFollowers.js'
+import { GetNotifications } from '../application/notification/GetNotifications.js'
+import { MarkNotificationAsRead } from '../application/notification/MarkNotificationAsRead.js'
+
 // --- route deps types ---
 import type { AuthRouteDeps } from '../presentation/routes/authRoutes.js'
 import type { GoogleAuthRouteDeps } from '../presentation/routes/googleAuthRoutes.js'
@@ -55,6 +61,7 @@ import type { MovieRouteDeps } from '../presentation/routes/movieRoutes.js'
 import type { ReviewRouteDeps } from '../presentation/routes/reviewRoutes.js'
 import type { UserRouteDeps } from '../presentation/routes/userRoutes.js'
 import type { FollowRouteDeps } from '../presentation/routes/followRoutes.js'
+import type { NotificationRouteDeps } from '../presentation/routes/notificationRoutes.js'
 
 // ============================================================
 // 実装のインスタンスをアプリ全体で1回ずつ生成（ここで共有される）
@@ -75,6 +82,10 @@ const movieRepository = new DrizzleMovieRepository(unitOfWork)
 const reviewRepository = new DrizzleReviewRepository(unitOfWork)
 const followRepository = new DrizzleFollowRepository(unitOfWork)
 const verificationTokenRepository = new DrizzleVerificationTokenRepository(unitOfWork)
+const notificationRepository = new DrizzleNotificationRepository(unitOfWork)
+const notificationQueue = new InProcessNotificationQueue(
+  new NotifyFollowers(reviewRepository, followRepository, notificationRepository),
+)
 const tmdbApiClient = new TmdbApiClient()
 const gitHubApiClient = new GitHubApiClient()
 const gcsAvatarSigner = new GcsAvatarSigner()
@@ -191,7 +202,7 @@ export function buildMovieDeps(): MovieRouteDeps {
 export function buildReviewDeps(): ReviewRouteDeps {
   return {
     getReviews: new GetReviews(reviewRepository),
-    createReview: new CreateReview(reviewRepository, logger),
+    createReview: new CreateReview(reviewRepository, notificationQueue, logger),
     updateReview: new UpdateReview(reviewRepository),
     deleteReview: new DeleteReview(reviewRepository),
     authenticate,
@@ -214,6 +225,14 @@ export function buildFollowDeps(): FollowRouteDeps {
     followUser: new FollowUser(followRepository),
     unfollowUser: new UnfollowUser(followRepository),
     getFollowees: new GetFollowees(followRepository),
+    authenticate,
+  }
+}
+
+export function buildNotificationDeps(): NotificationRouteDeps {
+  return {
+    getNotifications: new GetNotifications(notificationRepository),
+    markNotificationAsRead: new MarkNotificationAsRead(notificationRepository),
     authenticate,
   }
 }

@@ -12,6 +12,7 @@ describe('GetFollowees', () => {
       save: jest.fn<IFollowRepository['save']>(),
       delete: jest.fn<IFollowRepository['delete']>(),
       findFolloweesByFollowerId: jest.fn<IFollowRepository['findFolloweesByFollowerId']>(),
+      findFollowerIdsByFolloweeId: jest.fn<IFollowRepository['findFollowerIdsByFolloweeId']>(),
     }
     getFollowees = new GetFollowees(followRepository)
   })

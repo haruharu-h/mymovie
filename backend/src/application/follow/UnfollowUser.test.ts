@@ -11,6 +11,7 @@ describe('UnfollowUser', () => {
       save: jest.fn<IFollowRepository['save']>(),
       delete: jest.fn<IFollowRepository['delete']>(),
       findFolloweesByFollowerId: jest.fn<IFollowRepository['findFolloweesByFollowerId']>(),
+      findFollowerIdsByFolloweeId: jest.fn<IFollowRepository['findFollowerIdsByFolloweeId']>(),
     }
     unfollowUser = new UnfollowUser(followRepository)
   })
