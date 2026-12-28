@@ -7,7 +7,7 @@ type AuthContextType = {
   accessToken: string | null
   currentUser: CurrentUser | null
   isLoading: boolean
-  register: (email: string, password: string) => Promise<void>
+  register: (name: string, email: string, password: string) => Promise<void>
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
   refresh: () => Promise<void>
@@ -51,12 +51,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refresh().finally(() => setIsLoading(false))
   }, [])
 
-  const register = async (email: string, password: string) => {
+  const register = async (name: string, email: string, password: string) => {
     const res = await fetch(resolveApiPath('/api/auth/register'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ name, email, password }),
     })
     if (!res.ok) {
       const { message } = await res.json()

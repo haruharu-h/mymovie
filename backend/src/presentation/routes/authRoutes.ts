@@ -15,6 +15,11 @@ const AuthCredentialsBodySchema = z.object({
   password: z.string().min(1),
 })
 
+// 表示名は登録時だけ必要（ログインには含めない）。空白だけの判定はUserName値オブジェクトが担う
+const RegisterBodySchema = AuthCredentialsBodySchema.extend({
+  name: z.string(),
+})
+
 const PasswordResetRequestBodySchema = z.object({
   email: z.string().min(1),
 })
@@ -37,16 +42,16 @@ export type AuthRouteDeps = {
 export async function authRoutes(app: FastifyInstance, deps: AuthRouteDeps) {
   app.withTypeProvider<ZodTypeProvider>().post(
     '/auth/register',
-    { schema: { body: AuthCredentialsBodySchema } },
+    { schema: { body: RegisterBodySchema } },
     async (request, reply) => {
-      const { email, password } = request.body
+      const { email, password, name } = request.body
 
       const ctx = {
         ipAddress: request.ip,
         userAgent: request.headers['user-agent'] ?? 'unknown',
       }
 
-      const result = await deps.registerUser.execute(email, password, ctx)
+      const result = await deps.registerUser.execute(email, password, name, ctx)
 
       const { accessToken, refreshToken } = result
 

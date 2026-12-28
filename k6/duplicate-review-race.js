@@ -34,7 +34,7 @@ export function setup() {
 
   const registerRes = http.post(
     `${BASE_URL}/auth/register`,
-    JSON.stringify({ email, password }),
+    JSON.stringify({ email, name: 'k6-user', password }),
     { headers: { 'Content-Type': 'application/json' } },
   )
   check(registerRes, { 'setup: register成功': (r) => r.status === 200 })

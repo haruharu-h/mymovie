@@ -109,7 +109,7 @@ describe('auth routes (E2E)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/register',
-      payload: { email: 'test@example.com', password: 'password123' },
+      payload: { email: 'test@example.com', password: 'password123', name: 'Alice' },
     })
 
     // ① ステータスコード
@@ -130,7 +130,7 @@ describe('auth routes (E2E)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/register',
-      payload: { email: 'test@example.com', password: 'abc' }, // 8文字未満
+      payload: { email: 'test@example.com', password: 'abc', name: 'Alice' }, // 8文字未満
     })
 
     expect(res.statusCode).toBe(400)
@@ -142,7 +142,7 @@ describe('auth routes (E2E)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/register',
-      payload: { email: 'test@example.com' },
+      payload: { email: 'test@example.com', name: 'Alice' },
     })
 
     expect(res.statusCode).toBe(400)
@@ -157,7 +157,7 @@ describe('auth routes (E2E)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/register',
-      payload: { email: 'test@example.com', password: 'password123' },
+      payload: { email: 'test@example.com', password: 'password123', name: 'Alice' },
     })
 
     expect(res.statusCode).toBe(409)

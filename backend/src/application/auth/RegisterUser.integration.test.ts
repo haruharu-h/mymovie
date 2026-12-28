@@ -39,7 +39,7 @@ describe('RegisterUser（トランザクション）', () => {
     )
 
     await expect(
-      registerUser.execute('test@example.com', 'password123', { ipAddress: '127.0.0.1', userAgent: 'jest' }),
+      registerUser.execute('test@example.com', 'password123', 'Alice', { ipAddress: '127.0.0.1', userAgent: 'jest' }),
     ).rejects.toThrow('identity save failed')
 
     expect(await testDb.db.select().from(users)).toHaveLength(0)

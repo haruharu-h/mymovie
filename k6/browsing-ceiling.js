@@ -49,7 +49,7 @@ export const options = {
 function registerOrLogin(email, password) {
   let res = http.post(
     `${BASE_URL}/auth/register`,
-    JSON.stringify({ email, password }),
+    JSON.stringify({ email, name: 'k6-user', password }),
     { headers: { 'Content-Type': 'application/json' }, responseCallback: registerExpectedStatuses },
   )
   if (res.status === 409) {

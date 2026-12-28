@@ -7,6 +7,7 @@ test('サインアップして映画を登録しレビューが一覧に表示�
   const password = 'password123'
 
   await page.goto('/signup')
+  await page.getByLabel('表示名').fill('E2Eユーザー')
   await page.locator('input[type="email"]').fill(email)
   await page.locator('input[type="password"]').nth(0).fill(password)
   await page.locator('input[type="password"]').nth(1).fill(password)

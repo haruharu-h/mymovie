@@ -45,7 +45,7 @@ export function setup() {
   const email = 'k6-write-setup@test.local'
   let res = http.post(
     `${BASE_URL}/auth/register`,
-    JSON.stringify({ email, password: PASSWORD }),
+    JSON.stringify({ email, name: 'k6-user', password: PASSWORD }),
     { headers: { 'Content-Type': 'application/json' }, responseCallback: http.expectedStatuses(200, 409) },
   )
   if (res.status === 409) {
@@ -70,7 +70,7 @@ export default function () {
 
   const registerRes = http.post(
     `${BASE_URL}/auth/register`,
-    JSON.stringify({ email, password: PASSWORD }),
+    JSON.stringify({ email, name: 'k6-user', password: PASSWORD }),
     { headers: { 'Content-Type': 'application/json' }, tags: { step: 'register' } },
   )
   check(registerRes, { 'register: status 200': (r) => r.status === 200 })

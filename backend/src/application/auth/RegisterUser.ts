@@ -3,6 +3,7 @@ import { AppError } from '../../domain/shared/AppError.js'
 import { AuditLog } from '../../domain/shared/AuditLog.js'
 import { Email } from '../../domain/auth/Email.js'
 import { Password } from '../../domain/auth/Password.js'
+import { UserName } from '../../domain/user/UserName.js'
 import { User } from '../../domain/user/User.js'
 import { Identity } from '../../domain/auth/Identity.js'
 import { Session } from '../../domain/auth/Session.js'
@@ -33,10 +34,11 @@ export class RegisterUser {
     private readonly unitOfWork: IUnitOfWork,
   ) {}
 
-  async execute(rawEmail: string, rawPassword: string, ctx: RegisterContext): Promise<RegisterResult> {
+  async execute(rawEmail: string, rawPassword: string, rawName: string, ctx: RegisterContext): Promise<RegisterResult> {
     try {
       // 1. バリデーション
       const email = Email.create(rawEmail)
+      const name = UserName.create(rawName)
       const password = await Password.create(rawPassword)
 
       // 2. メールアドレスの重複チェック
@@ -47,7 +49,7 @@ export class RegisterUser {
 
       // 3. User と Identity を作る
       const userId = randomUUID()
-      const user = new User(userId, email.value, email.value, null, null, null, new Date())
+      const user = new User(userId, name.value, email.value, null, null, null, new Date())
       const identity = new Identity(
         randomUUID(),
         userId,

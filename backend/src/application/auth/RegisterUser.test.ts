@@ -71,7 +71,7 @@ describe('RegisterUser', () => {
     jwtService.hashToken.mockReturnValue('hashed-refresh-token')           // リフレッシュのハッシュ
 
     // Act
-    const result = await registerUser.execute('test@example.com', 'password123', ctx)
+    const result = await registerUser.execute('test@example.com', 'password123', 'Alice', ctx)
 
     // Assert: 返り値
     expect(result.accessToken).toBe('access-token-123') // 仕込んだ値がそのまま返る
@@ -95,7 +95,7 @@ describe('RegisterUser', () => {
     // Act + Assert: 例外の種類とステータスコード
     expect.assertions(5)
     try {
-      await registerUser.execute('test@example.com', 'abc', ctx) // 'abc' は8文字未満
+      await registerUser.execute('test@example.com', 'abc', 'Alice', ctx) // 'abc' は8文字未満
     } catch (e) {
       expect(e).toBeInstanceOf(AppError)
       expect((e as AppError).statusCode).toBe(400)
@@ -118,7 +118,7 @@ describe('RegisterUser', () => {
     // Act + Assert: 例外の種類とステータスコード
     expect.assertions(5)
     try {
-      await registerUser.execute('test@example.com', 'password123', ctx) // 入力自体は正しい
+      await registerUser.execute('test@example.com', 'password123', 'Alice', ctx) // 入力自体は正しい
     } catch (e) {
       expect(e).toBeInstanceOf(AppError)
       expect((e as AppError).statusCode).toBe(409)
@@ -130,6 +130,20 @@ describe('RegisterUser', () => {
     expect(savedLog.result).toBe('failure')
 
     // Assert: 重複チェックで止まったので User は作られていない
+    expect(userRepository.save).not.toHaveBeenCalled()
+  })
+
+  it('入力した表示名が User.name になる（メールアドレスにはしない）', async () => {
+    identityRepository.findByProviderAndProviderId.mockResolvedValue(null)
+
+    await registerUser.execute('test@example.com', 'password123', '  Alice  ', ctx)
+
+    expect(userRepository.save.mock.calls[0][0].name).toBe('Alice')
+  })
+
+  it('表示名が空白だけなら AppError(400) を投げ、保存しない', async () => {
+    await expect(registerUser.execute('test@example.com', 'password123', '   ', ctx)).rejects.toMatchObject({ statusCode: 400 })
+
     expect(userRepository.save).not.toHaveBeenCalled()
   })
 })
