@@ -32,7 +32,7 @@ export function setup() {
   const email = `k6-span-check-${RUN_ID}@test.local`
   const res = http.post(
     `${BASE_URL}/auth/register`,
-    JSON.stringify({ email, password: PASSWORD }),
+    JSON.stringify({ email, name: 'k6-user', password: PASSWORD }),
     { headers: { 'Content-Type': 'application/json' } },
   )
   return { accessToken: res.json('accessToken') }
