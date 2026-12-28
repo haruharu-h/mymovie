@@ -1,4 +1,5 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals'
+import type { IUnitOfWork } from '../../domain/shared/IUnitOfWork.js'
 import { RegisterUser } from './RegisterUser.js'
 import { AppError } from '../../domain/shared/AppError.js'
 import { Identity } from '../../domain/auth/Identity.js'
@@ -7,6 +8,9 @@ import type { IUserRepository } from '../../domain/user/IUserRepository.js'
 import type { ISessionRepository } from '../../domain/auth/ISessionRepository.js'
 import type { IAuditLogRepository } from '../../domain/shared/IAuditLogRepository.js'
 import type { JwtService } from '../shared/JwtService.js'
+
+// 単体テストではトランザクション無しで中の処理をそのまま実行する
+const unitOfWork: IUnitOfWork = { run: (work) => work() }
 
 describe('RegisterUser', () => {
   let identityRepository: jest.Mocked<IIdentityRepository>
@@ -22,6 +26,8 @@ describe('RegisterUser', () => {
     identityRepository = {
       save: jest.fn<IIdentityRepository['save']>(),
       findByProviderAndProviderId: jest.fn<IIdentityRepository['findByProviderAndProviderId']>(),
+      findByUserIdAndProvider: jest.fn<IIdentityRepository['findByUserIdAndProvider']>(),
+      updatePasswordHash: jest.fn<IIdentityRepository['updatePasswordHash']>(),
     }
     userRepository = {
       save: jest.fn<IUserRepository['save']>(),
@@ -36,6 +42,7 @@ describe('RegisterUser', () => {
       findByRefreshTokenHash: jest.fn<ISessionRepository['findByRefreshTokenHash']>(),
       updateRefreshTokenHash: jest.fn<ISessionRepository['updateRefreshTokenHash']>(),
       delete: jest.fn<ISessionRepository['delete']>(),
+      deleteAllByUserId: jest.fn<ISessionRepository['deleteAllByUserId']>(),
     }
     auditLogRepository = {
       save: jest.fn<IAuditLogRepository['save']>(),
@@ -53,7 +60,7 @@ describe('RegisterUser', () => {
       userRepository,
       sessionRepository,
       auditLogRepository,
-      jwtService,
+      jwtService, unitOfWork,
     )
   })
 

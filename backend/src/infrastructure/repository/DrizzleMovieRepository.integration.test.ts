@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from '@jest/globals'
+import { DrizzleUnitOfWork } from '../db/DrizzleUnitOfWork.js'
 import { startTestDb, stopTestDb, truncateAll, TestDb } from '../../../jest/integration/testDb.js'
 import { DrizzleMovieRepository } from './DrizzleMovieRepository.js'
 import { Movie } from '../../domain/movie/Movie.js'
@@ -9,7 +10,7 @@ describe('DrizzleMovieRepository', () => {
 
   beforeAll(async () => {
     testDb = await startTestDb()
-    repository = new DrizzleMovieRepository(testDb.db)
+    repository = new DrizzleMovieRepository(new DrizzleUnitOfWork(testDb.db))
   }, 60_000)
 
   afterEach(async () => {

@@ -7,6 +7,7 @@ import type { IIdentityRepository } from '../../domain/auth/IIdentityRepository.
 import type { ISessionRepository } from '../../domain/auth/ISessionRepository.js'
 import type { IUserRepository } from '../../domain/user/IUserRepository.js'
 import type { IAuditLogRepository } from '../../domain/shared/IAuditLogRepository.js'
+import type { IUnitOfWork } from '../../domain/shared/IUnitOfWork.js'
 import type { JwtService } from '../shared/JwtService.js'
 
 type GitHubLoginResult = {
@@ -26,6 +27,7 @@ export class GitHubLogin {
     private readonly sessionRepository: ISessionRepository,
     private readonly auditLogRepository: IAuditLogRepository,
     private readonly jwtService: JwtService,
+    private readonly unitOfWork: IUnitOfWork,
   ) {}
 
   async execute(
@@ -34,7 +36,7 @@ export class GitHubLogin {
     email: string | null,
     ctx: GitHubLoginContext,
   ): Promise<GitHubLoginResult> {
-    let identity = await this.identityRepository.findByProviderAndProviderId('github', githubId)
+    const identity = await this.identityRepository.findByProviderAndProviderId('github', githubId)
     let userId: string
 
     if (identity) {
@@ -44,20 +46,19 @@ export class GitHubLogin {
       // GitHub Identity なし → メールアドレスで既存ユーザーを検索（アカウント統合）
       const existingUser = email ? await this.userRepository.findByEmail(email) : null
 
-      if (existingUser) {
-        // 同じメールアドレスのユーザーが存在 → GitHub Identity を追加して統合
-        userId = existingUser.id
-      } else {
-        // 完全新規 → ユーザー作成
-        userId = randomUUID()
-        const user = new User(userId, name, email, null, null, null, new Date())
-        await this.userRepository.save(user)
-      }
-
-      identity = new Identity(
+      // 同じメールアドレスのユーザーがいれば、GitHub Identity を追加して統合する
+      userId = existingUser ? existingUser.id : randomUUID()
+      const newIdentity = new Identity(
         randomUUID(), userId, 'github', githubId, null, new Date(),
       )
-      await this.identityRepository.save(identity)
+
+      // ログイン手段の無い User が残らないようにまとめて保存
+      await this.unitOfWork.run(async () => {
+        if (!existingUser) {
+          await this.userRepository.save(new User(userId, name, email, null, null, null, new Date()))
+        }
+        await this.identityRepository.save(newIdentity)
+      })
     }
 
     const refreshToken = randomUUID()

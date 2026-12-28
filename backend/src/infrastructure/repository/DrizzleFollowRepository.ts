@@ -1,22 +1,22 @@
 import { eq, and } from 'drizzle-orm'
-import type { DbClient } from '../db/client.js'
+import type { DbProvider } from '../db/DbProvider.js'
 import { follows, users } from '../db/schema.js'
 import { Follow } from '../../domain/follow/Follow.js'
 import { User } from '../../domain/user/User.js'
 import type { IFollowRepository } from '../../domain/follow/IFollowRepository.js'
 
 export class DrizzleFollowRepository implements IFollowRepository {
-  constructor(private readonly db: DbClient) {}
+  constructor(private readonly dbProvider: DbProvider) {}
 
   async save(follow: Follow): Promise<void> {
-    await this.db.insert(follows).values({
+    await this.dbProvider.current().insert(follows).values({
       followerId: follow.followerId,
       followeeId: follow.followeeId,
     }).onConflictDoNothing()
   }
 
   async delete(followerId: string, followeeId: string): Promise<void> {
-    await this.db.delete(follows).where(
+    await this.dbProvider.current().delete(follows).where(
       and(
         eq(follows.followerId, followerId),
         eq(follows.followeeId, followeeId),
@@ -25,7 +25,7 @@ export class DrizzleFollowRepository implements IFollowRepository {
   }
 
   async findFolloweesByFollowerId(followerId: string): Promise<User[]> {
-    const rows = await this.db
+    const rows = await this.dbProvider.current()
       .select({ user: users })
       .from(follows)
       .innerJoin(users, eq(follows.followeeId, users.id))

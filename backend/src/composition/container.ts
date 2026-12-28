@@ -4,6 +4,7 @@
 
 // --- infrastructure / shared services（実装） ---
 import { createDbClient } from '../infrastructure/db/client.js'
+import { DrizzleUnitOfWork } from '../infrastructure/db/DrizzleUnitOfWork.js'
 import { DrizzleIdentityRepository } from '../infrastructure/repository/DrizzleIdentityRepository.js'
 import { DrizzleUserRepository } from '../infrastructure/repository/DrizzleUserRepository.js'
 import { DrizzleSessionRepository } from '../infrastructure/repository/DrizzleSessionRepository.js'
@@ -11,9 +12,11 @@ import { DrizzleAuditLogRepository } from '../infrastructure/repository/DrizzleA
 import { DrizzleMovieRepository } from '../infrastructure/repository/DrizzleMovieRepository.js'
 import { DrizzleReviewRepository } from '../infrastructure/repository/DrizzleReviewRepository.js'
 import { DrizzleFollowRepository } from '../infrastructure/repository/DrizzleFollowRepository.js'
+import { DrizzleVerificationTokenRepository } from '../infrastructure/repository/DrizzleVerificationTokenRepository.js'
 import { TmdbApiClient } from '../infrastructure/external/TmdbApiClient.js'
 import { GitHubApiClient } from '../infrastructure/external/GitHubApiClient.js'
 import { GcsAvatarSigner } from '../infrastructure/external/GcsAvatarSigner.js'
+import { SendGridMailSender } from '../infrastructure/external/SendGridMailSender.js'
 import { createLogger } from '../infrastructure/logger.js'
 import { JwtService } from '../application/shared/JwtService.js'
 import { Google, GitHub } from 'arctic'
@@ -26,6 +29,8 @@ import { RefreshToken } from '../application/auth/RefreshToken.js'
 import { LogoutUser } from '../application/auth/LogoutUser.js'
 import { GoogleLogin } from '../application/auth/GoogleLogin.js'
 import { GitHubLogin } from '../application/auth/GitHubLogin.js'
+import { RequestPasswordReset } from '../application/auth/RequestPasswordReset.js'
+import { ResetPassword } from '../application/auth/ResetPassword.js'
 import { SearchMovies } from '../application/movie/SearchMovies.js'
 import { RegisterMovie } from '../application/movie/RegisterMovie.js'
 import { GetMovieDetail } from '../application/movie/GetMovieDetail.js'
@@ -59,17 +64,21 @@ if (!databaseUrl) {
   throw new Error('DATABASE_URL is not set')
 }
 const db = createDbClient(databaseUrl)
+// tx の置き場を共有するため、アプリ全体で1つだけ生成する
+const unitOfWork = new DrizzleUnitOfWork(db)
 
-const identityRepository = new DrizzleIdentityRepository(db)
-const userRepository = new DrizzleUserRepository(db)
-const sessionRepository = new DrizzleSessionRepository(db)
-const auditLogRepository = new DrizzleAuditLogRepository(db)
-const movieRepository = new DrizzleMovieRepository(db)
-const reviewRepository = new DrizzleReviewRepository(db)
-const followRepository = new DrizzleFollowRepository(db)
+const identityRepository = new DrizzleIdentityRepository(unitOfWork)
+const userRepository = new DrizzleUserRepository(unitOfWork)
+const sessionRepository = new DrizzleSessionRepository(unitOfWork)
+const auditLogRepository = new DrizzleAuditLogRepository(unitOfWork)
+const movieRepository = new DrizzleMovieRepository(unitOfWork)
+const reviewRepository = new DrizzleReviewRepository(unitOfWork)
+const followRepository = new DrizzleFollowRepository(unitOfWork)
+const verificationTokenRepository = new DrizzleVerificationTokenRepository(unitOfWork)
 const tmdbApiClient = new TmdbApiClient()
 const gitHubApiClient = new GitHubApiClient()
 const gcsAvatarSigner = new GcsAvatarSigner()
+const mailSender = new SendGridMailSender()
 const jwtService = new JwtService()
 // request.log（Fastifyがリクエスト到着時に生成するもの）は起動時点でまだ存在しないため使えない。
 // movieRepository/tmdbApiClientと同じく、起動時に1回だけ作って全ユースケースで使い回す。
@@ -116,10 +125,25 @@ export function buildAuthDeps(): AuthRouteDeps {
       sessionRepository,
       auditLogRepository,
       jwtService,
+      unitOfWork,
     ),
     loginUser: new LoginUser(identityRepository, sessionRepository, auditLogRepository, jwtService),
     refreshToken: new RefreshToken(sessionRepository, auditLogRepository, jwtService),
     logoutUser: new LogoutUser(sessionRepository, auditLogRepository, jwtService),
+    requestPasswordReset: new RequestPasswordReset(
+      identityRepository,
+      verificationTokenRepository,
+      auditLogRepository,
+      mailSender,
+      jwtService,
+    ),
+    resetPassword: new ResetPassword(
+      identityRepository,
+      sessionRepository,
+      verificationTokenRepository,
+      auditLogRepository,
+      jwtService,
+    ),
   }
 }
 
@@ -131,6 +155,7 @@ export function buildGoogleAuthDeps(): GoogleAuthRouteDeps {
       sessionRepository,
       auditLogRepository,
       jwtService,
+      unitOfWork,
     ),
     google: googleClient,
     frontendUrl,
@@ -145,6 +170,7 @@ export function buildGitHubAuthDeps(): GitHubAuthRouteDeps {
       sessionRepository,
       auditLogRepository,
       jwtService,
+      unitOfWork,
     ),
     github: githubClient,
     gitHubApiClient,

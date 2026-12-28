@@ -1,4 +1,5 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals'
+import type { IUnitOfWork } from '../../domain/shared/IUnitOfWork.js'
 import { GoogleLogin } from './GoogleLogin.js'
 import { Identity } from '../../domain/auth/Identity.js'
 import { User } from '../../domain/user/User.js'
@@ -7,6 +8,9 @@ import type { IUserRepository } from '../../domain/user/IUserRepository.js'
 import type { ISessionRepository } from '../../domain/auth/ISessionRepository.js'
 import type { IAuditLogRepository } from '../../domain/shared/IAuditLogRepository.js'
 import type { JwtService } from '../shared/JwtService.js'
+
+// 単体テストではトランザクション無しで中の処理をそのまま実行する
+const unitOfWork: IUnitOfWork = { run: (work) => work() }
 
 describe('GoogleLogin（アカウント統合の3分岐）', () => {
   let identityRepository: jest.Mocked<IIdentityRepository>
@@ -22,6 +26,8 @@ describe('GoogleLogin（アカウント統合の3分岐）', () => {
     identityRepository = {
       save: jest.fn<IIdentityRepository['save']>(),
       findByProviderAndProviderId: jest.fn<IIdentityRepository['findByProviderAndProviderId']>(),
+      findByUserIdAndProvider: jest.fn<IIdentityRepository['findByUserIdAndProvider']>(),
+      updatePasswordHash: jest.fn<IIdentityRepository['updatePasswordHash']>(),
     }
     userRepository = {
       save: jest.fn<IUserRepository['save']>(),
@@ -36,6 +42,7 @@ describe('GoogleLogin（アカウント統合の3分岐）', () => {
       findByRefreshTokenHash: jest.fn<ISessionRepository['findByRefreshTokenHash']>(),
       updateRefreshTokenHash: jest.fn<ISessionRepository['updateRefreshTokenHash']>(),
       delete: jest.fn<ISessionRepository['delete']>(),
+      deleteAllByUserId: jest.fn<ISessionRepository['deleteAllByUserId']>(),
     }
     auditLogRepository = { save: jest.fn<IAuditLogRepository['save']>() }
     jwtService = {
@@ -46,7 +53,7 @@ describe('GoogleLogin（アカウント統合の3分岐）', () => {
     jwtService.generateAccessToken.mockResolvedValue('access-token-123')
     jwtService.hashToken.mockReturnValue('hash')
     googleLogin = new GoogleLogin(
-      identityRepository, userRepository, sessionRepository, auditLogRepository, jwtService,
+      identityRepository, userRepository, sessionRepository, auditLogRepository, jwtService, unitOfWork,
     )
   })
 
