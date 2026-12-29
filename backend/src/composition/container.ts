@@ -15,6 +15,10 @@ import { DrizzleFollowRepository } from '../infrastructure/repository/DrizzleFol
 import { DrizzleVerificationTokenRepository } from '../infrastructure/repository/DrizzleVerificationTokenRepository.js'
 import { DrizzleNotificationRepository } from '../infrastructure/repository/DrizzleNotificationRepository.js'
 import { InProcessNotificationQueue } from '../infrastructure/queue/InProcessNotificationQueue.js'
+import { CloudTasksNotificationQueue } from '../infrastructure/queue/CloudTasksNotificationQueue.js'
+import { CloudTasksClient } from '@google-cloud/tasks'
+import { makeAuthenticateCloudTasks } from '../presentation/middleware/authenticateCloudTasks.js'
+import { NOTIFY_FOLLOWERS_TASK_PATH } from '../presentation/routes/notificationTaskRoutes.js'
 import { TmdbApiClient } from '../infrastructure/external/TmdbApiClient.js'
 import { GitHubApiClient } from '../infrastructure/external/GitHubApiClient.js'
 import { GcsAvatarSigner } from '../infrastructure/external/GcsAvatarSigner.js'
@@ -62,6 +66,7 @@ import type { ReviewRouteDeps } from '../presentation/routes/reviewRoutes.js'
 import type { UserRouteDeps } from '../presentation/routes/userRoutes.js'
 import type { FollowRouteDeps } from '../presentation/routes/followRoutes.js'
 import type { NotificationRouteDeps } from '../presentation/routes/notificationRoutes.js'
+import type { NotificationTaskRouteDeps } from '../presentation/routes/notificationTaskRoutes.js'
 
 // ============================================================
 // 実装のインスタンスをアプリ全体で1回ずつ生成（ここで共有される）
@@ -83,9 +88,7 @@ const reviewRepository = new DrizzleReviewRepository(unitOfWork)
 const followRepository = new DrizzleFollowRepository(unitOfWork)
 const verificationTokenRepository = new DrizzleVerificationTokenRepository(unitOfWork)
 const notificationRepository = new DrizzleNotificationRepository(unitOfWork)
-const notificationQueue = new InProcessNotificationQueue(
-  new NotifyFollowers(reviewRepository, followRepository, notificationRepository),
-)
+const notifyFollowers = new NotifyFollowers(reviewRepository, followRepository, notificationRepository)
 const tmdbApiClient = new TmdbApiClient()
 const gitHubApiClient = new GitHubApiClient()
 const gcsAvatarSigner = new GcsAvatarSigner()
@@ -113,6 +116,20 @@ function readRequiredEnv(name: string): string {
 
 const backendUrl = readRequiredEnv('BACKEND_URL')
 const frontendUrl = readRequiredEnv('FRONTEND_URL')
+
+// キューが設定されている環境（本番）はCloud Tasks、無い環境（ローカル・テスト）はその場で実行する
+const cloudTasks = process.env.CLOUD_TASKS_QUEUE_PATH
+  ? {
+      queuePath: process.env.CLOUD_TASKS_QUEUE_PATH,
+      serviceAccountEmail: readRequiredEnv('CLOUD_TASKS_SERVICE_ACCOUNT'),
+      workerUrl: `${backendUrl}${NOTIFY_FOLLOWERS_TASK_PATH}`,
+      audience: backendUrl,
+    }
+  : null
+
+const notificationQueue = cloudTasks
+  ? new CloudTasksNotificationQueue(new CloudTasksClient(), cloudTasks)
+  : new InProcessNotificationQueue(notifyFollowers)
 
 const googleClient = new Google(
   process.env.GOOGLE_CLIENT_ID!,
@@ -234,5 +251,14 @@ export function buildNotificationDeps(): NotificationRouteDeps {
     getNotifications: new GetNotifications(notificationRepository),
     markNotificationAsRead: new MarkNotificationAsRead(notificationRepository),
     authenticate,
+  }
+}
+
+// Cloud Tasksを使わない環境では、ワーカー用URL自体を公開しない
+export function buildNotificationTaskDeps(): NotificationTaskRouteDeps | undefined {
+  if (!cloudTasks) return undefined
+  return {
+    notifyFollowers,
+    authenticateCloudTasks: makeAuthenticateCloudTasks(cloudTasks),
   }
 }
