@@ -12,6 +12,7 @@ import { reviewRoutes, type ReviewRouteDeps } from './presentation/routes/review
 import { userRoutes, type UserRouteDeps } from './presentation/routes/userRoutes.js'
 import { followRoutes, type FollowRouteDeps } from './presentation/routes/followRoutes.js'
 import { notificationRoutes, type NotificationRouteDeps } from './presentation/routes/notificationRoutes.js'
+import { notificationTaskRoutes, type NotificationTaskRouteDeps } from './presentation/routes/notificationTaskRoutes.js'
 import { errorHandler, notFoundHandler } from './presentation/errorHandler.js'
 
 // アプリ全体の依存の束。各ルートグループは任意（テストは必要な分だけ渡し、本番は全部渡す）。
@@ -24,6 +25,7 @@ export type AppDeps = {
   user?: UserRouteDeps
   follow?: FollowRouteDeps
   notification?: NotificationRouteDeps
+  notificationTask?: NotificationTaskRouteDeps
 }
 
 // container.tsで作った既存のpinoインスタンスを渡す（ルートインスタンスを1つに統一するため）。
@@ -96,6 +98,7 @@ export function buildApp(deps: AppDeps, options: BuildAppOptions): FastifyInstan
   if (deps.user) app.register(userRoutes, deps.user)
   if (deps.follow) app.register(followRoutes, deps.follow)
   if (deps.notification) app.register(notificationRoutes, deps.notification)
+  if (deps.notificationTask) app.register(notificationTaskRoutes, deps.notificationTask)
 
   app.get('/health', async () => {
     return { status: 'ok' }
