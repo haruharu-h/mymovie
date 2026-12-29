@@ -1,9 +1,20 @@
 import type { preHandlerHookHandler } from 'fastify'
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose'
+import { createRemoteJWKSet, errors, jwtVerify, type JWTVerifyGetKey } from 'jose'
 import { AppError } from '../../domain/shared/AppError.js'
 
 const GOOGLE_ISSUER = 'https://accounts.google.com'
 const GOOGLE_PUBLIC_KEYS_URL = 'https://www.googleapis.com/oauth2/v3/certs'
+
+// トークン側が原因の失敗。公開鍵の取得失敗などはここに含めず、システム障害として扱う
+const INVALID_TOKEN_ERRORS = [
+  errors.JWTInvalid,
+  errors.JWSInvalid,
+  errors.JWSSignatureVerificationFailed,
+  errors.JWTClaimValidationFailed,
+  errors.JWTExpired,
+  errors.JWKSNoMatchingKey,
+  errors.JOSEAlgNotAllowed,
+]
 
 type CloudTasksAuthOptions = {
   // トークンの宛先。別のサービス向けに発行されたトークンの使い回しを防ぐ
@@ -34,8 +45,11 @@ export function makeAuthenticateCloudTasks({
       })
       email = payload.email
       emailVerified = payload.email_verified
-    } catch {
-      throw new AppError('認証に失敗しました', 401)
+    } catch (error) {
+      if (INVALID_TOKEN_ERRORS.some((type) => error instanceof type)) {
+        throw new AppError('認証に失敗しました', 401)
+      }
+      throw error
     }
 
     if (email !== serviceAccountEmail || emailVerified !== true) {
